@@ -37,6 +37,12 @@ See [CHANGELOG.md](./CHANGELOG.md) for release history.
 
 **Dependencies**: `StangaNetLib.Core` 1.0.0, `Microsoft.Extensions.*` 8.x.
 
+## How it's built
+
+The 1.x line of this library was written by hand. From 2.0.0, it is developed together with several AI models (cloud-hosted and locally-run), and every change is reviewed by the maintainer before a release.
+
+The 2.x line is an experimental environment: Semantic Versioning is respected, but the library is not guaranteed for critical production use. See [AI in StangaNet development](https://github.com/StangaNet/.github/blob/main/AI.md).
+
 ## Contents
 
 | Namespace | Types | Purpose |
