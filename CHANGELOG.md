@@ -8,6 +8,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## [2.1.0] - 2026-12-22
+
+### Added
+- `ITextExtractor` extracts indexable text from plain text, Markdown, CSV, PDF and `.docx` files. Output is capped at `maxChars`, whitespace is collapsed and NUL characters are removed. Failures: `Search.TextExtraction.UnsupportedFormat`, `Search.TextExtraction.TooLarge` (input over `TextExtractionSettings.MaxInputBytes`, default 50 MiB), `Search.TextExtraction.Failed`.
+- `AddStangaNetLibSearchTextExtraction()` / `AddStangaNetLibSearchTextExtraction(IConfiguration)` register it, independent of the search backend.
+- Dependencies: `PdfPig` 0.1.16 (Apache-2.0) and `Microsoft.Extensions.Options.DataAnnotations` 10.0.16.
+
+### Security
+- `.docx` parsing prohibits DTDs and external entity resolution.
+
 ## [2.0.0] - 2026-12-18
 
 ### Removed
@@ -40,7 +50,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Depends on `StangaNetLib.Core` 1.0.0; Microsoft.Extensions.* pinned to 8.x.
 - CI via shared StangaNet reusable workflow (push / PR / manual; publish outside PRs).
 
-[Unreleased]: https://github.com/StangaNet/StangaNetLib.Search/compare/v2.0.0...HEAD
+[Unreleased]: https://github.com/StangaNet/StangaNetLib.Search/compare/v2.1.0...HEAD
+[2.1.0]: https://github.com/StangaNet/StangaNetLib.Search/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/StangaNet/StangaNetLib.Search/compare/v1.0.2...v2.0.0
 [1.0.2]: https://github.com/StangaNet/StangaNetLib.Search/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/StangaNet/StangaNetLib.Search/compare/v1.0.0...v1.0.1

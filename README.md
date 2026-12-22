@@ -1,7 +1,7 @@
 # StangaNetLib.Search
 
 [![.NET CI](https://github.com/StangaNet/StangaNetLib.Search/actions/workflows/main.yml/badge.svg)](https://github.com/StangaNet/StangaNetLib.Search/actions/workflows/main.yml)
-![NuGet](https://img.shields.io/badge/nuget-2.0.0-blue)
+![NuGet](https://img.shields.io/badge/nuget-2.1.0-blue)
 ![.NET](https://img.shields.io/badge/.NET-10.0%20%7C%2011.0-512BD4)
 
 Unified search abstraction for the **StangaNetLib** ecosystem: `ISearchService<TDocument>` and `ISearchIndexManager`, plus an in-memory BM25 backend (filters, pagination, sorting, facets) for development and tests, and `ITextExtractor` to turn uploaded files (text, Markdown, CSV, PDF, .docx) into indexable text. Failures surface as `Result` / `Result<T>` from [`StangaNetLib.Core`](https://github.com/StangaNet/StangaNetLib.Core).
@@ -21,7 +21,7 @@ The package is hosted on **GitHub Packages** (pulls Core from the same feed).
 
 ```xml
 <!-- .csproj -->
-<PackageReference Include="StangaNetLib.Search" Version="2.0.0" />
+<PackageReference Include="StangaNetLib.Search" Version="2.1.0" />
 ```
 
 ## Supported frameworks
