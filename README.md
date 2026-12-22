@@ -4,7 +4,7 @@
 ![NuGet](https://img.shields.io/badge/nuget-2.0.0-blue)
 ![.NET](https://img.shields.io/badge/.NET-10.0%20%7C%2011.0-512BD4)
 
-Unified search abstraction for the **StangaNetLib** ecosystem: `ISearchService<TDocument>` and `ISearchIndexManager`, plus an in-memory BM25 backend (filters, pagination, sorting, facets) for development and tests. Failures surface as `Result` / `Result<T>` from [`StangaNetLib.Core`](https://github.com/StangaNet/StangaNetLib.Core).
+Unified search abstraction for the **StangaNetLib** ecosystem: `ISearchService<TDocument>` and `ISearchIndexManager`, plus an in-memory BM25 backend (filters, pagination, sorting, facets) for development and tests, and `ITextExtractor` to turn uploaded files (text, Markdown, CSV, PDF, .docx) into indexable text. Failures surface as `Result` / `Result<T>` from [`StangaNetLib.Core`](https://github.com/StangaNet/StangaNetLib.Core).
 
 ## Installation
 
@@ -47,9 +47,9 @@ The 2.x line is an experimental environment: Semantic Versioning is respected, b
 
 | Namespace | Types | Purpose |
 |---|---|---|
-| `StangaNetLib.Search.Abstractions` | `ISearchService<TDocument>`, `ISearchIndexManager` | Core search interfaces |
+| `StangaNetLib.Search.Abstractions` | `ISearchService<TDocument>`, `ISearchIndexManager`, `ITextExtractor` | Core search interfaces and text extraction |
 | `StangaNetLib.Search.Models` | `SearchQuery`, `SearchResult<T>`, `SearchHit<T>`, `FacetResult`, `FacetBucket` | Request and response models |
-| `StangaNetLib.Search.Settings` | `SearchSettings` | Configuration for the in-memory backend |
+| `StangaNetLib.Search.Settings` | `SearchSettings`, `TextExtractionSettings` | Configuration for the in-memory backend and text extraction |
 | `StangaNetLib.Search.Implementations` | `InMemorySearchService<T>`, `InMemorySearchIndexManager`, `InMemoryDocumentStore` | In-memory backend |
 | `StangaNetLib.Search.Extensions` | `ServiceCollectionExtensions` | DI registration |
 
@@ -174,12 +174,43 @@ public class IndexSetup(ISearchIndexManager manager)
 | `PageSize` | `int` | `20` | Results per page (1–1000) |
 | `Facets` | `string[]` | `[]` | Fields for which to compute value counts |
 
+## ITextExtractor
+
+Extracts plain text from files so their content can be indexed. Register it with `AddStangaNetLibSearchTextExtraction()`; it is independent of the search backend.
+
+| Format | Detected by | Notes |
+|---|---|---|
+| Plain text, Markdown, CSV | `text/plain`, `text/markdown`, `text/csv` or `.txt`, `.md`, `.markdown`, `.csv` | UTF-8, BOM-aware |
+| PDF | `application/pdf` or `.pdf` | Words of each page via [PdfPig](https://github.com/UglyToad/PdfPig) (Apache-2.0); scanned PDFs without a text layer return empty text |
+| Word | `application/vnd.openxmlformats-officedocument.wordprocessingml.document` or `.docx` | Reads `word/document.xml`; DTDs and external entities are rejected |
+
+```csharp
+public class IndexingJob(ITextExtractor extractor, ISearchService<DocumentIndex> search)
+{
+    public async Task IndexAsync(Stream file, string contentType, string fileName, string id, CancellationToken ct)
+    {
+        if (!extractor.IsSupported(contentType, fileName))
+            return;
+
+        var text = await extractor.ExtractAsync(file, contentType, fileName, maxChars: 200_000, ct);
+        if (text.IsFailure)
+            return; // Search.TextExtraction.Failed / TooLarge
+
+        await search.IndexDocumentAsync(id, new DocumentIndex(id, fileName, text.Value!), ct);
+    }
+}
+```
+
+The result is capped at `maxChars`, whitespace and control characters are collapsed to single spaces, and NUL characters are removed (PostgreSQL `text` rejects them). Inputs larger than `MaxInputBytes` (default 50 MiB) fail with `Search.TextExtraction.TooLarge` instead of being buffered.
+
 ## DI Registration
 
 | Method | Description |
 |---|---|
 | `AddStangaNetLibSearch<TDocument>(string indexName)` | In-memory backend, explicit index name |
 | `AddStangaNetLibSearch<TDocument>(IConfiguration)` | In-memory backend, index name from `Search:IndexName` config |
+| `AddStangaNetLibSearchTextExtraction(Action<TextExtractionSettings>?)` | `ITextExtractor` (singleton), optional settings override |
+| `AddStangaNetLibSearchTextExtraction(IConfiguration)` | `ITextExtractor` with settings from the `SearchTextExtraction` section |
 
 Registered services: `ISearchService<TDocument>` (singleton per document type), `ISearchIndexManager` (singleton, shared).
 

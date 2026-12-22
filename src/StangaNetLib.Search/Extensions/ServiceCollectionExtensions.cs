@@ -81,6 +81,44 @@ public static class ServiceCollectionExtensions
         return RegisterInMemory<TDocument>(services, indexName);
     }
 
+    /// <summary>
+    /// Registers <see cref="ITextExtractor"/> (plain text, Markdown, CSV, PDF, .docx) as a singleton.
+    /// Independent of the search backend: call it alongside any <c>AddStangaNetLibSearch</c> overload.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="configure">Optional settings override (for example <see cref="TextExtractionSettings.MaxInputBytes"/>).</param>
+    /// <returns>The same <see cref="IServiceCollection"/> for chaining.</returns>
+    public static IServiceCollection AddStangaNetLibSearchTextExtraction(
+        this IServiceCollection services,
+        Action<TextExtractionSettings>? configure = null)
+    {
+        Guard.Against.Null(services, nameof(services));
+
+        var options = services.AddOptions<TextExtractionSettings>().ValidateDataAnnotations().ValidateOnStart();
+        if (configure is not null)
+            options.Configure(configure);
+
+        services.TryAddSingleton<ITextExtractor>(sp =>
+            new TextExtractor(sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<TextExtractionSettings>>()));
+        return services;
+    }
+
+    /// <summary>
+    /// Registers <see cref="ITextExtractor"/> with settings bound from <paramref name="configuration"/>
+    /// (section <see cref="TextExtractionSettings.SectionName"/>).
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="configuration">The application configuration.</param>
+    /// <returns>The same <see cref="IServiceCollection"/> for chaining.</returns>
+    public static IServiceCollection AddStangaNetLibSearchTextExtraction(
+        this IServiceCollection services,
+        IConfiguration configuration)
+    {
+        Guard.Against.Null(configuration, nameof(configuration));
+        services.AddOptions<TextExtractionSettings>().Bind(configuration.GetSection(TextExtractionSettings.SectionName));
+        return services.AddStangaNetLibSearchTextExtraction();
+    }
+
     private static IServiceCollection RegisterInMemory<TDocument>(
         IServiceCollection services, string indexName)
         where TDocument : class
